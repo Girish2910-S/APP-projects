@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>India Goods Transport — Fixed-price Shipping + Payment Demo</title>
+  <style>
+    :root{--card:#ffffffcc;--glass:rgba(255,255,255,0.08);--accent:#0ea5a4}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{background:linear-gradient(160deg,#0f172a 0%, #0ea5a4 60%);color:#0b1220;display:flex;align-items:center;justify-content:center;padding:24px}
+    .app{width:100%;max-width:1000px;background:linear-gradient(180deg,rgba(255,255,255,0.9),rgba(255,255,255,0.82));border-radius:16px;box-shadow:0 8px 30px rgba(2,6,23,0.5);padding:22px;display:grid;grid-template-columns:1fr 380px;gap:18px}
+    header{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+    header h1{margin:0;font-size:20px}
+    .form-card{background:var(--card);padding:16px;border-radius:12px}
+    label{display:block;font-size:13px;margin-bottom:6px;color:#173241}
+    select,input,button,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #cbd5e1;font-size:14px}
+    .row{display:flex;gap:12px}
+    .row > *{flex:1}
+    .small{font-size:12px;color:#475569}
+    .btn{background:var(--accent);color:white;border:none;padding:10px 12px;border-radius:10px;cursor:pointer}
+    .btn:active{transform:translateY(1px)}
+    .aside{display:flex;flex-direction:column;gap:12px}
+    .orders{background:var(--glass);padding:12px;border-radius:12px;color:white}
+    .order-item{background:rgba(255,255,255,0.06);padding:8px;border-radius:8px;margin-bottom:8px}
+    .map-visual{height:140px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,#e6fffa,#f0f9ff)}
+    footer{grid-column:1/-1;text-align:center;font-size:12px;color:#334155;margin-top:6px}
+    @media (max-width:920px){.app{grid-template-columns:1fr;}.aside{order:2}}
+    .payment-card{display:none;margin-top:14px;background:#f8fafc;border-radius:12px;padding:12px}
+    .payment-methods{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .pay-option{border:1px solid #cbd5e1;border-radius:10px;padding:8px 12px;cursor:pointer;flex:1;text-align:center;background:white}
+    .pay-option:hover{background:#d1fae5;border-color:#0ea5a4}
+    .log-area{background:#111827;color:#f1f5f9;font-family:monospace;padding:10px;border-radius:8px;font-size:12px;height:100px;overflow:auto}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <div style="width:48px;height:48px;background:linear-gradient(180deg,#fff,#dbeafe);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px">🚚</div>
+      <div>
+        <h1>India Goods Transport — Fixed-price shipping + Payment demo</h1>
+        <div class="small">Book transport, calculate price, and simulate client-server payment interaction.</div>
+      </div>
+    </header>
+
+    <section class="form-card">
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
+        <div style="flex:1">
+          <label for="origin">Origin city / town</label>
+          <select id="origin"></select>
+        </div>
+        <div style="flex:1">
+          <label for="destination">Destination city / town</label>
+          <select id="destination"></select>
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom:10px">
+        <div>
+          <label for="vehicle">Vehicle</label>
+          <select id="vehicle">
+            <option value="bike">Bike — small parcels</option>
+            <option value="van">Van — van/tempo</option>
+            <option value="truck">Truck — 10ft / lorry</option>
+          </select>
+        </div>
+        <div>
+          <label for="weight">Weight (kg)</label>
+          <input id="weight" type="number" min="0" value="5" />
+        </div>
+      </div>
+
+      <label for="goods">Goods description (optional)</label>
+      <textarea id="goods" rows="2" placeholder="e.g., 10 boxes of electronics"></textarea>
+
+      <div style="display:flex;gap:12px;align-items:center;margin-top:10px">
+        <div style="flex:1">
+          <label for="rate">Fixed rate (INR per km)</label>
+          <input id="rate" type="number" min="1" value="10" />
+        </div>
+        <div style="width:180px">
+          <label class="small">Distance</label>
+          <div id="distance" style="padding:10px;border-radius:8px;background:#f8fafc;text-align:center">— km</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:12px">
+        <button class="btn" id="calculate">Calculate price</button>
+        <button class="btn" id="book" style="background:#0f172a">Book transport</button>
+        <button id="swap" style="padding:10px;border-radius:8px">Swap ↕</button>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:12px;align-items:center">
+        <div style="flex:1">
+          <label class="small">Estimated price</label>
+          <div id="price" style="padding:10px;border-radius:8px;background:#fff;font-weight:600">— INR</div>
+        </div>
+        <div style="width:140px">
+          <label class="small">ETA (est.)</label>
+          <div id="eta" style="padding:10px;border-radius:8px;background:#fff">—</div>
+        </div>
+      </div>
+
+      <div class="payment-card" id="paymentCard">
+        <label><strong>Payment Methods</strong></label>
+        <div class="payment-methods">
+          <div class="pay-option" data-method="upi">💳 UPI</div>
+          <div class="pay-option" data-method="card">💰 Credit/Debit Card</div>
+          <div class="pay-option" data-method="netbanking">🏦 Net Banking</div>
+          <div class="pay-option" data-method="wallet">📱 Wallet</div>
+        </div>
+        <div class="log-area" id="serverLog"></div>
+      </div>
+    </section>
+
+    <aside class="aside">
+      <div class="form-card">
+        <label>Quick map (visual)</label>
+        <div class="map-visual" id="mapVisual">Select routes to preview</div>
+      </div>
+
+      <div class="orders">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <strong>Bookings</strong>
+          <button id="clearOrders" style="background:transparent;border:1px solid rgba(255,255,255,0.12);color:white;padding:6px;border-radius:8px">Clear</button>
+        </div>
+        <div id="ordersList"></div>
+      </div>
+
+      <div class="form-card">
+        <label>Supported cities (sample)</label>
+        <div class="small">You can expand `cities` array in the source to add more towns &amp; coordinates.</div>
+        <div style="margin-top:8px;font-size:13px">
+          Mumbai, Pune, Delhi, Gurgaon, Bangalore, Chennai, Hyderabad, Kolkata, Ahmedabad, Surat
+        </div>
+      </div>
+    </aside>
+
+    <footer>Made with ❤️ — fixed-price goods transport demo with client-server payment simulation.</footer>
+  </div>
+
+  <script>
+    const cities=[{id:'mumbai',name:'Mumbai',lat:19.076,lon:72.8777},{id:'pune',name:'Pune',lat:18.5204,lon:73.8567},{id:'delhi',name:'Delhi',lat:28.7041,lon:77.1025},{id:'gurgaon',name:'Gurgaon (Gurugram)',lat:28.4595,lon:77.0266},{id:'bengaluru',name:'Bengaluru',lat:12.9716,lon:77.5946},{id:'chennai',name:'Chennai',lat:13.0827,lon:80.2707},{id:'hyderabad',name:'Hyderabad',lat:17.385,lon:78.4867},{id:'kolkata',name:'Kolkata',lat:22.5726,lon:88.3639},{id:'ahmedabad',name:'Ahmedabad',lat:23.0225,lon:72.5714},{id:'surat',name:'Surat',lat:21.1702,lon:72.8311}];
+    const vehicleMultipliers={bike:0.8,van:1.0,truck:1.6};
+    const originEl=document.getElementById('origin');
+    const destEl=document.getElementById('destination');
+    const vehicleEl=document.getElementById('vehicle');
+    const weightEl=document.getElementById('weight');
+    const rateEl=document.getElementById('rate');
+    const calculateBtn=document.getElementById('calculate');
+    const bookBtn=document.getElementById('book');
+    const swapBtn=document.getElementById('swap');
+    const distanceEl=document.getElementById('distance');
+    const priceEl=document.getElementById('price');
+    const etaEl=document.getElementById('eta');
+    const mapVisual=document.getElementById('mapVisual');
+    const ordersList=document.getElementById('ordersList');
+    const clearOrdersBtn=document.getElementById('clearOrders');
+    const paymentCard=document.getElementById('paymentCard');
+    const serverLog=document.getElementById('serverLog');
+
+    function populateCities(){cities.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;originEl.appendChild(o);const d=document.createElement('option');d.value=c.id;d.textContent=c.name;destEl.appendChild(d)});originEl.selectedIndex=0;destEl.selectedIndex=1;}
+    function getCityById(id){return cities.find(c=>c.id===id)}
+    function distanceKm(lat1,lon1,lat2,lon2){const R=6371,toRad=Math.PI/180;const dLat=(lat2-lat1)*toRad,dLon=(lon2-lon1)*toRad;const a=Math.sin(dLat/2)**2+Math.cos(lat1*toRad)*Math.cos(lat2*toRad)*Math.sin(dLon/2)**2;return R*(2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)));}
+    function computePrice({fromId,toId,vehicle,weight,rate}){const from=getCityById(fromId),to=getCityById(toId);if(!from||!to)return null;const dist=distanceKm(from.lat,from.lon,to.lat,to.lon);const base=dist*rate;const vm=vehicleMultipliers[vehicle]||1;const weightS=Math.ceil((weight||0)/10)*20;const total=Math.max(150,Math.round(base*vm+weightS));const avgSp=vehicle==='bike'?40:vehicle==='van'?50:45;const eta=Math.max(1,Math.round(dist/avgSp));return{distance:dist,price:total,etaHours:eta};}
+    function renderPreview(a,b){const f=getCityById(a),t=getCityById(b);if(!f||!t)return mapVisual.textContent='Select cities';mapVisual.innerHTML=`<div style='text-align:center'><b>${f.name}</b> ➜ <b>${t.name}</b></div>`}
+    function renderOrders(){const arr=JSON.parse(localStorage.getItem('tg_orders')||'[]');ordersList.innerHTML='';if(!arr.length)return ordersList.innerHTML='<div class="small">No bookings yet.</div>';arr.reverse().forEach(o=>{const d=document.createElement('div');d.className='order-item';d.innerHTML=`<div style='display:flex;justify-content:space-between'><div><b>${o.from}→${o.to}</b><div class='small'>${o.goods||'—'}</div></div><div style='text-align:right'><b>₹${o.price}</b><div class='small'>ETA ${o.etaHours}h</div></div></div>`;ordersList.appendChild(d)})}
+
+    calculateBtn.onclick=()=>{const data={fromId:originEl.value,toId:destEl.value,vehicle:vehicleEl.value,weight:+weightEl.value||0,rate:+rateEl.value||10};if(data.fromId===data.toId)return alert('Same city!');const r=computePrice(data);if(!r)return;distanceEl.textContent=r.distance.toFixed(1)+' km';priceEl.textContent='₹'+r.price;etaEl.textContent=r.etaHours+' hr(s)';renderPreview(data.fromId,data.toId);};
+
+    bookBtn.onclick=()=>{const data={fromId:originEl.value,toId:destEl.value,vehicle:vehicleEl.value,weight:+weightEl.value||0,rate:+rateEl.value||10,goods:document.getElementById('goods').value||''};if(data.fromId===data.toId)return alert('Same city!');const r=computePrice(data);if(!r)return;const arr=JSON.parse(localStorage.getItem('tg_orders')||'[]');arr.push({from:getCityById(data.fromId).name,to:getCityById(data.toId).name,price:r.price,etaHours:r.etaHours,goods:data.goods});localStorage.setItem('tg_orders',JSON.stringify(arr));renderOrders();alert('Booking created. Proceed to payment.');paymentCard.style.display='block';serverLog.textContent='Client: Initiating payment session...';}
+
+    document.querySelectorAll('.pay-option').forEach(opt=>opt.addEventListener('click',()=>{const method=opt.dataset.method;serverLog.textContent+="\nClient: Sending payment method '"+method+"' to server...";setTimeout(()=>{serverLog.textContent+="\nServer: Processing payment...";setTimeout(()=>{serverLog.textContent+="\nServer: Payment successful! Transaction ID #TX"+Math.floor(Math.random()*1000000);serverLog.scrollTop=serverLog.scrollHeight;},1500)},800)}));
+
+    swapBtn.onclick=()=>{const a=originEl.selectedIndex;originEl.selectedIndex=destEl.selectedIndex;destEl.selectedIndex=a;renderPreview(originEl.value,destEl.value)};
+    clearOrdersBtn.onclick=()=>{if(confirm('Clear all bookings?')){localStorage.removeItem('tg_orders');renderOrders();}}
+    populateCities();renderOrders();renderPreview(originEl.value,destEl.value);
+  </script>
+</body>
+</html>
